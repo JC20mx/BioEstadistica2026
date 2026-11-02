@@ -1,0 +1,187 @@
+---
+title: "Distribución Weibull"
+lang: es
+---
+
+```{=html}
+<style>
+main.content {
+text-align: justify}
+</style>
+```
+
+```{r}
+#| label: setup
+#| echo: false
+#| message: false
+#| warning: false
+
+library(ggplot2)
+library(dplyr)
+library(gridExtra)
+library(knitr)
+library(kableExtra)
+library(RColorBrewer)
+library(plotly)
+library(scales)
+library(viridis)
+
+```
+
+La distribución Weibull es una de las distribuciones de probabilidad continua más utilizadas en la teoría estadística aplicada, especialmente en el análisis de fiabilidad, estudios de supervivencia, control de calidad e ingeniería para modelar tiempos de fallo de componentes y materiales.
+
+Una variable aleatoria $X$ sigue una distribución Weibull si sus propiedades de tasa de fallo varían con el tiempo según una ley de potencias.
+
+::: {#def-weibull}
+Decimos que una variable aleatoria $X$ tiene una distribución Weibull con parámetros de forma $\alpha > 0$ y de escala $\beta > 0$, y escribimos $X\sim Weibull(\alpha, \beta)$, si su función de densidad de probabilidad está dada por:\begin{equation}
+f(x) = \begin{cases}
+\frac{\alpha}{\beta^\alpha} x^{\alpha-1} e^{-(x/\beta)^\alpha} & \text{si } x \geq 0 \
+0 & \text{si } x < 0
+\end{cases}
+\end{equation}
+
+Los parámetros de la distribución son:$\alpha$ es el parámetro de forma (shape), el cual determina el comportamiento de la tasa de fallo.$\beta$ es el parámetro de escala (scale), el cual determina la unidad o dispersión de la distribución.Se debe cumplir que $\alpha > 0$ y $\beta > 0$.
+:::
+
+Nótese que la función de densidad de probabilidad cumple con las propiedades fundamentales de las distribuciones continuas:No negatividad: $f(x) \geq 0$ para todo $x \in \mathbb{R}$Normalización: $\int_{-\infty}^{\infty} f(x) dx = \int_{0}^{\infty} \frac{\alpha}{\beta^\alpha} x^{\alpha-1} e^{-(x/\beta)^\alpha} dx = 1$
+
+Propiedades de la función de densidad de probabilidad
+
+Representación GráficaLa forma de la función de densidad de Weibull cambia drásticamente dependiendo del valor del parámetro de forma $\alpha$:Si $\alpha < 1$, la tasa de fallo decrece con el tiempo.Si $\alpha = 1$, la distribución se reduce a una exponencial (tasa de fallo constante).Si $\alpha > 1$, la tasa de fallo crece con el tiempo (desgaste).
+
+```{r}
+#| label: pdf-grafico-weibull
+
+# Parámetros de ejemplo para ilustrar efectos de forma y escala
+x_range = seq(0, 5, length.out = 1000)
+
+df_pdf_wb = data.frame(x = rep(x_range, 3),
+  d_prob = c(dweibull(x_range, shape = 0.5, scale = 1),
+             dweibull(x_range, shape = 1.0, scale = 1),
+             dweibull(x_range, shape = 2.5, scale = 1.5)),
+  Distribucion = rep(c("Weibull(0.5, 1)", "Weibull(1.0, 1)", "Weibull(2.5, 1.5)"), each = length(x_range)))
+
+pdf_graf_wb = ggplot(df_pdf_wb) +
+  geom_line(aes(x = x, y = d_prob, color = Distribucion), linewidth = 1.5) +
+  labs(title = "PDF - Distribución Weibull para diferentes parámetros",
+       x = "x", y = "f(x)",
+       color = "Distribución") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, size = 14),
+        legend.position = "bottom") +
+  scale_color_manual(values = c("firebrick", "dodgerblue2", "darkolivegreen"))
+
+ggplotly(pdf_graf_wb)
+```
+
+Función de distribución (CDF, probabilidad acumulada)
+::: {#def-cdf_weibull}
+La función de distribución acumulativa (CDF) de una distribución Weibull $(\alpha, \beta)$ está definida para $x \geq 0$ como:\begin{equation}
+F(x) = P(X \leq x) = 1 - e^{-(x/\beta)^\alpha}
+\end{equation}
+y $F(x) = 0$ para $x < 0$.
+:::
+
+```{r}
+#| label: cdf-grafico-weibull
+
+df_cdf_wb = data.frame(x = rep(x_range, 3),
+  y = c(pweibull(x_range, shape = 0.5, scale = 1),
+        pweibull(x_range, shape = 1.0, scale = 1),
+        pweibull(x_range, shape = 2.5, scale = 1.5)),
+  Distribucion = rep(c("Weibull(0.5, 1)", "Weibull(1.0, 1)", "Weibull(2.5, 1.5)"), each = length(x_range)))
+
+cdf_graf_wb = ggplot(df_cdf_wb) +
+  geom_line(aes(x = x, y = y, color = Distribucion), linewidth = 1.5) +
+  labs(title = "CDF - Distribución Weibull",
+       x = "x", y = "F(x) = P(X ≤ x)",
+       color = "Distribución") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, size = 14),
+        legend.position = "bottom") +
+  scale_color_manual(values = c("firebrick", "dodgerblue2", "darkolivegreen")) +
+  geom_hline(yintercept = c(0, 1), linetype = "dashed", alpha = 0.5)
+
+ggplotly(cdf_graf_wb)
+```
+
+Medidas descriptivas y características. 
+
+Esperanza (Media):
+
+La media de la distribución Weibull se expresa en función de la función Gamma ($\Gamma$):$$\mu = E(X) = \beta \Gamma\left(1 + \frac{1}{\alpha}\right)$$
+
+Varianza: 
+$$\text{Var}(X) = \beta^2 \left[ \Gamma\left(1 + \frac{2}{\alpha}\right) - \left(ె\Gamma\left(1 + \frac{1}{\alpha}\right)\right)^2 \right]$$
+
+Moda:
+Si $\alpha \leq 1$, 
+la moda se encuentra en:
+$x = 0$. Si $\alpha > 1$:$$\text{Moda} = \beta \left( \frac{\alpha - 1}{\alpha} \right)^{1/\alpha}$$
+
+Coeficiente de Variación (CV):
+$$CV = \frac{\sqrt{\text{Var}(X)}}{E(X)}$$
+
+Simulación y ejemplo práctico.
+Consideremos componentes electrónicos cuyo tiempo de vida útil sigue una distribución $Weibull(\alpha = 2, \beta = 5)$.
+
+```{r}
+# Parámetros
+alpha_w = 2
+beta_w = 5
+n_obs = 2000
+
+# Simulación de observaciones
+tiempos_vida = rweibull(n_obs, shape = alpha_w, scale = beta_w)
+
+# Estadísticos muestrales vs teóricos
+media_teorica = beta_w * gamma(1 + 1/alpha_w)
+media_muestral = mean(tiempos_vida)
+
+cat("=== ANÁLISIS DE FIABILIDAD WEIBULL ===\n")
+cat("Media teórica:", round(media_teorica, 4), "\n")
+cat("Media muestral:", round(media_muestral, 4), "\n")
+
+# Visualización del histograma y densidad teórica
+ggplot(data.frame(x = tiempos_vida), aes(x = x)) +
+  geom_histogram(aes(y = after_stat(density)), 
+                 fill = "orange", color = "black", alpha = 0.7, binwidth = 0.4) +
+  stat_function(fun = dweibull, args = list(shape = alpha_w, scale = beta_w), 
+                color = "red", linewidth = 1.5) +
+  labs(title = "Histograma de Vida Útil vs Densidad Teórica Weibull(2, 5)",
+       x = "Tiempo de fallo",
+       y = "Densidad",
+       caption = "Línea roja: PDF teórica Weibull") +
+  theme_minimal() +
+  theme(plot.title = element_text(size = 13, face = "bold", hjust = 0.5))
+```
+
+Verificación del Teorema Central del Límite (TCL):
+
+```{r}
+# Tamaños de muestra y número de simulaciones
+n_tcl = c(5, 15, 30, 50, 100)
+num_sims = 1000
+
+resultados_tcl_w = list()
+for (i in seq_along(n_tcl)) {n = n_tcl[i]
+  medias = replicate(num_sims, mean(rweibull(n, shape = alpha_w, scale = beta_w)))
+  resultados_tcl_w[[i]] <- data.frame(medias = medias, n = n, n_factor = paste("n =", n))}
+
+df_tcl_w = do.call(rbind, resultados_tcl_w)
+df_tcl_w$n_factor = factor(df_tcl_w$n_factor, levels = paste("n =", n_tcl))
+
+# Gráfica de normalización de las medias muestrales
+ggplot(df_tcl_w, aes(x = medias)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 30, 
+                 fill = "lightblue", color = "black", alpha = 0.7) +
+  facet_wrap(~n_factor, scales = "free", ncol = 3) +
+  labs(title = "Teorema Central del Límite - Distribución Weibull",
+       subtitle = "Evolución de la distribución de las medias muestrales",
+       x = "Media muestral",
+       y = "Densidad") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+```
+
